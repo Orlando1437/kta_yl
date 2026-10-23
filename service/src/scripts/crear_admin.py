@@ -1,6 +1,7 @@
 """Crea un usuario ADMINISTRADOR. Pide los datos en la terminal; la contrasena no se muestra.
 
 Uso (desde service/src):  ..\\.venv\\Scripts\\python -m scripts.crear_admin
+Para produccion, antes en la misma terminal: $env:DATABASE_URL='<enlace de Supabase>'
 """
 
 import getpass
@@ -8,7 +9,7 @@ import getpass
 from pydantic import ValidationError
 from sqlalchemy import func, select
 
-from app.core.database import SessionLocal
+from app.core.database import SessionLocal, engine
 from app.core.security import hash_password
 from app.models.usuario import Usuario
 from app.schemas.auth import validar_password_nueva
@@ -36,6 +37,11 @@ def _pedir_password() -> str:
 
 
 def main() -> None:
+    # Muestra a que base se conecta (sin la contrasena) para no crear el usuario en la equivocada.
+    print(f"Base de datos: {engine.url.host}:{engine.url.port}/{engine.url.database}")
+    if input("¿Es la base correcta? (s/n): ").strip().lower() != "s":
+        print("Cancelado. No se hizo nada.")
+        return
     print("Nuevo usuario ADMINISTRADOR")
     with SessionLocal() as sesion:
         usuario = _pedir("Usuario").lower()
