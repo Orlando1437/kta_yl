@@ -1,0 +1,65 @@
+# Entorno local completo. Los valores vienen del .env de esta carpeta y de service/src/.env.
+# En produccion: Supabase (base), Render (api) y Cloudflare Pages (frontend).
+services:
+  db:
+    image: postgres:16
+    container_name: kta_yl-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - kta_yl-datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./service
+    container_name: kta_yl-api
+    restart: unless-stopped
+    env_file: service/src/.env
+    environment:
+      # Dentro de Docker la base se llama "db", no localhost.
+      DATABASE_URL: postgresql+psycopg://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+      # En Windows los cambios de archivos no llegan al contenedor sin sondeo.
+      WATCHFILES_FORCE_POLLING: "true"
+    # Aplica migraciones pendientes y arranca con recarga al guardar cualquier archivo.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - ./service/src:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./app
+      dockerfile: Dockerfile.dev
+    container_name: kta_yl-web
+    restart: unless-stopped
+    environment:
+      # Vite pasa /api y /uploads al contenedor de la API (asi el celular entra solo por el 5173).
+      VITE_PROXY_API: http://api:8000
+      # Recarga al guardar (en Windows hace falta sondear los archivos).
+      VITE_POLLING: "true"
+    volumes:
+      - ./app:/app
+      # node_modules del contenedor (Linux), separado del de Windows.
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  kta_yl-datos:

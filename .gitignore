@@ -1,0 +1,34 @@
+# Secretos
+.env
+.env.*
+!.env.example
+.admin-temporal.txt
+
+# Claude (local de cada PC)
+CLAUDE.local.md
+.claude/settings.local.json
+# Programa de Impeccable (22 MB, por sistema operativo): se reinstala con npx impeccable install
+.claude/skills/impeccable/scripts/bin/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Fotos subidas en local
+service/src/uploads/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
