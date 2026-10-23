@@ -5,7 +5,8 @@ services:
     name: kta-yl-api
     runtime: docker
     plan: free
-    region: oregon
+    # Misma region que la base en Supabase (us-east-1): se hablan en cada peticion.
+    region: virginia
     rootDir: service
     dockerfilePath: ./Dockerfile
     dockerContext: .
